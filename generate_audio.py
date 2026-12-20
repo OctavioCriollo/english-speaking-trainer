@@ -1,22 +1,23 @@
-import asyncio,json,pathlib,base64,re
-import edge_tts
+import json,pathlib,base64,io,re
+import numpy as np
+import soundfile as sf
+from kokoro import KPipeline
 rows=json.loads("[[[\"Do you have good time management skills?\",\"Octavio\"],[\"I think I have fairly good time management skills.\",\"Octavio\"],[\"Yes, I try to plan my day, but sometimes unexpected tasks make it difficult.\",\"Julia\"],[\"However, sometimes I struggle to manage my time because I have many responsibilities.\",\"Octavio\"],[\"For example, I work as a cleaner in the morning and I work for Uber Eats in the evening.\",\"Octavio\"],[\"That sounds like a busy schedule. I think setting priorities can help.\",\"Julia\"],[\"I also attend English classes and work on personal technology projects.\",\"Octavio\"],[\"I try to find a balance between my work and my personal life.\",\"Octavio\"],[\"What about you? Do you have good time management skills?\",\"Octavio\"],[\"I agree. Making time for yourself is important.\",\"Julia\"]],[[\"How would you like to improve your time management skills?\",\"Octavio\"],[\"I would like to improve my time management skills by organising my daily activities.\",\"Octavio\"],[\"I would like to use a calendar and set reminders for important tasks.\",\"Julia\"],[\"For example, I could use a voice-controlled application to organise my tasks.\",\"Octavio\"],[\"I would prefer something simple and easy to use.\",\"Octavio\"],[\"Another option would be to use a small notebook.\",\"Octavio\"],[\"A voice-controlled app sounds useful. It could save a lot of time.\",\"Julia\"],[\"I could write down important dates, activities and ideas throughout the day.\",\"Octavio\"],[\"As a result, I would be more organised and productive.\",\"Octavio\"],[\"What tools do you use to manage your time?\",\"Octavio\"],[\"I usually make a short to-do list every morning.\",\"Julia\"]],[[\"How can people manage their time better to reduce stress?\",\"Octavio\"],[\"In my opinion, people should organise their activities in advance.\",\"Octavio\"],[\"I think planning ahead helps people feel less stressed.\",\"Julia\"],[\"They should set clear priorities and focus on the most important tasks.\",\"Octavio\"],[\"From my own experience, having too many responsibilities can be stressful.\",\"Octavio\"],[\"I agree. Taking breaks is important, especially when we have a busy schedule.\",\"Julia\"],[\"People can reduce stress by taking regular breaks and avoiding distractions.\",\"Octavio\"],[\"As a result, they can feel more relaxed and productive.\",\"Octavio\"],[\"What do you usually do when you feel stressed?\",\"Octavio\"],[\"When I feel stressed, I usually go for a walk or listen to music.\",\"Julia\"]],[[\"How does the importance of being on time vary across different cultures and situations?\",\"Octavio\"],[\"I think the importance of punctuality depends on the culture and the situation.\",\"Octavio\"],[\"I think punctuality depends on the situation as well as the culture.\",\"Julia\"],[\"For example, in Australia, being on time is very important, especially at work.\",\"Octavio\"],[\"In Ecuador, some people are more flexible about time in informal situations.\",\"Octavio\"],[\"That's interesting. Being late for work is different from being late for a party.\",\"Julia\"],[\"However, punctuality is important in professional meetings in both countries.\",\"Octavio\"],[\"Personally, I believe that being on time shows respect for other people.\",\"Octavio\"],[\"Is punctuality important in your country?\",\"Octavio\"],[\"Yes, I believe arriving on time shows respect.\",\"Julia\"]],[[\"How can people balance achieving their goals with enjoying their time?\",\"Octavio\"],[\"I think people should find a balance between achieving their goals and enjoying life.\",\"Octavio\"],[\"I think we should set realistic goals and make time for things we enjoy.\",\"Julia\"],[\"For example, one of my main goals is to improve my English and find a professional job in Australia.\",\"Octavio\"],[\"However, I also need to make time for my family, my hobbies and myself.\",\"Octavio\"],[\"That's a good point. Rest can help us stay motivated.\",\"Julia\"],[\"We can achieve this balance by setting realistic goals and organising our daily activities.\",\"Octavio\"],[\"As a result, we can achieve our goals without sacrificing our happiness.\",\"Octavio\"],[\"How do you balance your work and personal life?\",\"Octavio\"],[\"I try to finish important tasks first and then enjoy my free time.\",\"Julia\"]],[[\"Is it better to save time or save money, and what should people consider when making this decision?\",\"Octavio\"],[\"In my opinion, both time and money are important.\",\"Octavio\"],[\"I think it depends on how much time and money we have.\",\"Julia\"],[\"However, I think time is more valuable than money because we cannot recover lost time.\",\"Octavio\"],[\"For example, sometimes I prefer to pay for a service to save time.\",\"Octavio\"],[\"On the other hand, if I have a limited budget, I prefer to save money.\",\"Octavio\"],[\"I agree that time is valuable, but sometimes saving money is necessary.\",\"Julia\"],[\"People should consider their financial situation, their responsibilities and their priorities.\",\"Octavio\"],[\"Personally, I believe it depends on the circumstances.\",\"Octavio\"],[\"Would you rather save time or save money?\",\"Octavio\"],[\"I would rather save time when I have a busy schedule.\",\"Julia\"]],[[\"How can people use technology to manage their time effectively without wasting time?\",\"Octavio\"],[\"I believe technology is a powerful tool for managing our time.\",\"Octavio\"],[\"I use my phone to set reminders and organise my daily activities.\",\"Julia\"],[\"For example, we can use digital calendars, reminders and artificial intelligence.\",\"Octavio\"],[\"Personally, I use artificial intelligence to study English and develop technology projects.\",\"Octavio\"],[\"I can save time by automating repetitive tasks and finding information more quickly.\",\"Octavio\"],[\"Artificial intelligence can be useful, but we should avoid unnecessary distractions.\",\"Julia\"],[\"However, technology can also be a distraction, especially social media.\",\"Octavio\"],[\"Therefore, people should use technology with a clear purpose.\",\"Octavio\"],[\"As a result, they can become more efficient and productive.\",\"Octavio\"],[\"How do you use technology in your daily life?\",\"Octavio\"],[\"I try to limit social media and use technology for a clear purpose.\",\"Julia\"]]]")
-async def main():
- out={}
- for i,group in enumerate(rows):
-  for n,(sentence,role) in enumerate(group):
-   audio=bytearray(); marks=[]
-   for attempt in range(3):
-    try:
-     audio.clear();marks.clear()
-     async for chunk in edge_tts.Communicate(sentence,'en-AU-NatashaNeural' if role=='Julia' else 'en-AU-WilliamNeural',rate='-5%',boundary='WordBoundary').stream():
-      if chunk['type']=='audio': audio.extend(chunk['data'])
-      elif chunk['type']=='WordBoundary': marks.append([chunk['offset']/10000000,chunk['text']])
-     if not audio or not marks: raise RuntimeError('Missing audio or boundaries')
-     break
-    except Exception:
-     if attempt==2: raise
-     await asyncio.sleep(2)
-   out[f'{i}-{n}']={'audio':base64.b64encode(audio).decode(),'marks':marks}
- pathlib.Path('neural-audio.js').write_text('window.NEURAL_AUDIO='+json.dumps(out,separators=(',',':'))+';')
-asyncio.run(main())
+pipeline=KPipeline(lang_code='b')
+out={}
+for i,group in enumerate(rows):
+ for n,(sentence,role) in enumerate(group):
+  samples=[]; marks=[]; offset=0
+  for result in pipeline(sentence,voice='bf_emma' if role=='Julia' else 'bm_george',speed=0.95):
+   audio=result.audio
+   if audio is None: continue
+   for token in result.tokens or []:
+    if token.start_ts is not None and re.search(r'\w',token.text):
+     marks.append([offset+float(token.start_ts),token.text])
+   samples.append(np.asarray(audio));offset+=len(audio)/24000
+  if not samples or not marks: raise RuntimeError('Missing audio or timestamps')
+  buf=io.BytesIO()
+  sf.write(buf,np.concatenate(samples),24000,format='MP3')
+  out[f'{i}-{n}']={'audio':base64.b64encode(buf.getvalue()).decode(),'marks':marks}
+  print(i,n,len(marks),flush=True)
+pathlib.Path('neural-audio.js').write_text('window.NEURAL_AUDIO='+json.dumps(out,separators=(',',':'))+';')
