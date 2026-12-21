@@ -59,3 +59,15 @@ Acceptance: no invented class content, target grammar covered naturally, balance
 
 ## Contingency
 Keep existing prebuilt dialogues and playback working without AI. Use feature flag for new generation; separate backend from frontend. Record decisions, test results, commits and deployment state in repository. Roll back to approved baseline if regression. No UI changes authorized by this architecture proposal.
+
+## Approved direction — simplified execution
+Architecture accepted by Octavio. Keep logical stages as internal responsibilities, not separate mandatory laboratories. Deliver one vertical MVP: class images + speaker inputs + topic -> structured analysis -> dialogue + contextual grammar explanations -> existing playback. Add speech improvements and hardening incrementally. Wait for Octavio's next implementation instruction; no frontend changes authorized here.
+
+## Visual archive
+![Conceptual architecture](diagrams/ise-concept.svg)
+![Deployment architecture](diagrams/ise-deployment.svg)
+![Shared learning context](diagrams/ise-shared-context.svg)
+These are standalone vector reconstructions of the conversation diagrams, not screenshots or Mermaid renders.
+
+## Grammar Explorer — proposed interaction
+Both highlighted grammar spans and grammar labels open the same contextual explanation popup. Preserve approved card styling and speaker colours; yellow active-word playback highlight takes priority. Explanation in English: grammar name, usage, exact sentence, structure, why it applies here, additional examples, common mistake and correction, source image reference when available. Model output should include stable annotation ID, exact span offsets, grammar target ID, explanation, examples, evidence references and uncertainty. Validate span offsets against original text; no invented source references. Prototype only, no UI implementation yet.
