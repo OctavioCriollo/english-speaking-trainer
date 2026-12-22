@@ -1,0 +1,3 @@
+# Demo pedagogy rewrite
+Content commit e6a932dcc81d9c2dd733ced8364f694f22a3399c.
+Six topics rewritten, 72 turns, 9,451 characters. First topic preserved. Per-sentence grammar mapping replaces previous generic additions for these six topics. Static checks: exact phrase matching, speaker order, 12 turns per topic. Human pedagogical review, browser interaction and audio compatibility still pending. Audio workflow remains gated; previous generated assets must not be paired with revised text. No release approval marker created. Next: refine contextual explanations and check rendered UI before generating audio; reuse matching assets only. Main remains unchanged.
