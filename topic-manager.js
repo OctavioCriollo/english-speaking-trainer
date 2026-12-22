@@ -12,7 +12,7 @@
   const valid = t => t && typeof t.id === 'string' && typeof t.title === 'string'
     && t.title.trim().length > 0 && t.title.length <= 100
     && (t.kind === 'built' && /^(0|[1-9]\d*)$/.test(t.id)
-      && Number(t.id) < data.length && typeof t.question === 'string' && t.question.length <= 300
+      && Number(t.id) < data.length && (t.question === undefined || typeof t.question === 'string' && t.question.length <= 300)
       || t.kind === 'custom' && /^custom-[a-z0-9-]+$/.test(t.id)
       && typeof t.question === 'string' && t.question.length <= 300
       && Array.isArray(t.turns)
