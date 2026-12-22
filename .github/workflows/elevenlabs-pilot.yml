@@ -20,7 +20,7 @@ permissions:
 jobs:
   pilot:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 45
     env:
       ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
       OCTAVIO_VOICE_ID: ${{ inputs.octavio_voice_id }}
@@ -30,14 +30,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Inspect voices and optionally generate short pilot
+      - name: Generate and validate remaining topic audio
         run: python tools/elevenlabs_pilot.py
-      - name: Publish validated first-topic audio to dashboard
-        if: github.ref == 'refs/heads/main'
+      - name: Save validated audio to experimental branch
+        if: github.ref == 'refs/heads/experiment/demo-all-topics'
         run: |
           set -euo pipefail
           test -f pilot-output/elevenlabs-pilot.js
-          test "$(find pilot-output/elevenlabs-pilot -name '*.mp3' | wc -l)" -eq 12
+          test "$(find pilot-output/elevenlabs-pilot -name '*.mp3' | wc -l)" -eq 72
           mkdir -p elevenlabs-pilot
           cp pilot-output/elevenlabs-pilot/*.mp3 elevenlabs-pilot/
           cp pilot-output/elevenlabs-pilot.js elevenlabs-pilot.js
@@ -45,8 +45,8 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add elevenlabs-pilot/ elevenlabs-pilot.js
           if ! git diff --cached --quiet; then
-            git commit -m "Publish ElevenLabs first-topic pilot audio and word timestamps"
-            git push origin HEAD:main
+            git commit -m "Save all-topic ElevenLabs audio and word timestamps"
+            git push origin HEAD:experiment/demo-all-topics
           fi
       - uses: actions/upload-artifact@v4
         if: always()
