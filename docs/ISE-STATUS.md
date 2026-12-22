@@ -8,3 +8,6 @@ Commit 2076257be528e8a2761f6c576a6e483706feca15 adds initial PostgreSQL migratio
 
 ## Connectivity-first plan
 ISE-01A verified; B PostgreSQL persistence, C authentication, D temporary hosting, E HTTPS client connectivity, F Android verification. New code: database session create/read, single-owner lab token (not production authentication), explicit CORS, Compose PostgreSQL and integration smoke test, standalone api-client.js not loaded by dashboard. Local-only credentials are synthetic; replace before hosting. No public deployment or personal data. CI must pass before D. Existing topics only; no UI redesign.
+
+## Frontend-driven architecture gate
+CI 51041358603 completed successfully. Audit docs/ISE-FRONTEND-ARCHITECTURE-AUDIT.md committed 8d120aeac8b86c8ccc97a9be7525744be13f95a7. Pause public deployment and further schema implementation until domain contracts and source scope are reconciled. Next: versioned data model, traceability and existing-topic bundle roundtrip. Stable frontend unchanged. Static audit only; browser/audio tests pending.
