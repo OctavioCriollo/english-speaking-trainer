@@ -75,14 +75,14 @@
         showError('');drawList();
       };
       const remove=document.createElement('button');remove.type='button';remove.className='tm-remove';
-      remove.textContent='×';remove.setAttribute('aria-label','Remove '+t.title);
+      remove.innerHTML='<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m5 4v7m4-7v7"/></svg>';remove.setAttribute('aria-label','Delete topic: '+t.title);
       remove.title='Remove topic';remove.disabled=draft.length<=1;
       remove.onclick=()=>{
         if(draft.length<=1){showError('At least one topic must remain.');return;}
         draft=draft.filter(item=>item.id!==t.id);dirty=true;
         if(editing===t.id)clearFields();else drawList();
       };
-      row.append(remove,button);list.append(row);
+      row.append(button,remove);list.append(row);
     });
     $('tmAdd').disabled=draft.length>=10 && creating;
   }
