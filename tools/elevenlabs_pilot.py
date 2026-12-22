@@ -47,7 +47,17 @@ def australian_voice(gender):
     candidates = [v for v in inventory
                   if "austral" in str(v.get("accent") or "").lower()
                   and gender in str(v.get("gender") or "").lower()]
-    return candidates[0]["voice_id"] if candidates else ""
+    if candidates:
+        return candidates[0]["voice_id"]
+    if gender == "female":
+        # Provisional female English voice only; accent not verified as Australian.
+        alternatives = [v for v in inventory if "female" in str(v.get("gender") or "").lower()
+                        and ("english" in str(v.get("language") or "").lower()
+                             or not v.get("language"))]
+        if alternatives:
+            print("WARNING: Julia's provisional female voice is NOT verified Australian.")
+            return alternatives[0]["voice_id"]
+    return ""
 
 for speaker, (var, _) in lines.items():
     if not os.getenv(var, "").strip():
