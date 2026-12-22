@@ -1,4 +1,4 @@
-name: ElevenLabs voice pilot (manual)
+name: ElevenLabs voice pilot and dashboard publish
 # Retry after ElevenLabs API permissions update
 on:
   push:
@@ -16,11 +16,11 @@ on:
         required: false
         type: string
 permissions:
-  contents: read
+  contents: write
 jobs:
   pilot:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 15
     env:
       ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
       OCTAVIO_VOICE_ID: ${{ inputs.octavio_voice_id }}
@@ -32,6 +32,22 @@ jobs:
           python-version: '3.12'
       - name: Inspect voices and optionally generate short pilot
         run: python tools/elevenlabs_pilot.py
+      - name: Publish validated first-topic audio to dashboard
+        if: github.ref == 'refs/heads/main'
+        run: |
+          set -euo pipefail
+          test -f pilot-output/elevenlabs-pilot.js
+          test "$(find pilot-output/elevenlabs-pilot -name '*.mp3' | wc -l)" -eq 12
+          mkdir -p elevenlabs-pilot
+          cp pilot-output/elevenlabs-pilot/*.mp3 elevenlabs-pilot/
+          cp pilot-output/elevenlabs-pilot.js elevenlabs-pilot.js
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add elevenlabs-pilot/ elevenlabs-pilot.js
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish ElevenLabs first-topic pilot audio and word timestamps"
+            git push origin HEAD:main
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
