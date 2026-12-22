@@ -8,12 +8,13 @@
   const $ = id => document.getElementById(id);
   if (!select || !dialog || !Array.isArray(data) || !Array.isArray(dialogues)) return;
 
-  const defaults = () => data.map((d,i) => ({id:String(i),kind:'built',title:d[0]}));
+  const defaults = () => data.map((d,i) => ({id:String(i),kind:'built',title:d[0],question:d[1]}));
   const valid = t => t && typeof t.id === 'string' && typeof t.title === 'string'
     && t.title.trim().length > 0 && t.title.length <= 100
     && (t.kind === 'built' && /^(0|[1-9]\d*)$/.test(t.id)
-      && Number(t.id) < data.length && t.title === data[Number(t.id)][0]
+      && Number(t.id) < data.length && typeof t.question === 'string' && t.question.length <= 300
       || t.kind === 'custom' && /^custom-[a-z0-9-]+$/.test(t.id)
+      && typeof t.question === 'string' && t.question.length <= 300
       && Array.isArray(t.turns)
       && t.turns.length <= 40
       && t.turns.every(turn => Array.isArray(turn) && turn.length === 2
@@ -27,7 +28,7 @@
     } catch {}
     return defaults();
   }
-  let topics = load(), editing = topics[0].id, creating = false;
+  let topics = load().map(t=>t.kind==='built' && typeof t.question!=='string'?{...t,question:data[Number(t.id)][1]}:t), editing = topics[0].id, creating = false;
   const customFor = id => topics.find(t=>t.id===id && t.kind==='custom') || null;
   window.topicManagerGetCustom = customFor;
 
@@ -50,11 +51,10 @@
   function fill(){
     const item=topics.find(t=>t.id===editing);
     $('tmTitle').value=creating?'':(item?.title||'');
-    $('tmTitle').readOnly=!creating && item?.kind==='built';
-    $('tmSave').hidden=!creating && item?.kind==='built';
-    $('tmEditorHint').textContent=!creating && item?.kind==='built'
-      ? 'Original topic. Remove it using ×, or restore it later.'
-      : 'Only the topic name is managed here. Dialogue content is configured separately.';
+    $('tmQuestion').value=creating?'':(item?.question ?? (item?.kind==='built'?data[Number(item.id)][1]:''));
+    $('tmTitle').readOnly=false;
+    $('tmSave').hidden=false;
+    $('tmEditorHint').textContent=creating?'Enter a title and question, then press Save.':'Select a topic to edit its title and question.';
     showError('');
     drawList();
   }
@@ -85,42 +85,36 @@
     $('tmCount').textContent=topics.length+' / 10 topics';
     $('tmAdd').disabled=topics.length>=10;
   }
-  function readTitle(){
+  function readFields(){
     const title=$('tmTitle').value.trim();
+    const question=$('tmQuestion').value.trim();
     if(!title||title.length>100){showError('Enter a topic name (maximum 100 characters).');return null;}
+    if(!question||question.length>300){showError('Enter a question (maximum 300 characters).');return null;}
     const current=creating?null:topics.find(t=>t.id===editing);
     if(topics.some(t=>t.id!==current?.id&&t.title.toLowerCase()===title.toLowerCase())){
       showError('Another topic already uses this name.');return null;
     }
-    return title;
+    return {title,question};
   }
   $('topicManage').onclick=()=>{closeTopicPicker();stop();creating=false;editing=select.value;fill();dialog.showModal();};
   $('tmClose').onclick=()=>dialog.close();
-  $('tmDone').onclick=()=>dialog.close();
   $('tmAdd').onclick=()=>{
     if(topics.length>=10){showError('You can have up to 10 topics.');return;}
-    creating=true;editing='';fill();$('tmTitle').focus();
+    creating=true;editing='';fill();showError('New topic: enter its title and question, then press Save.');$('tmTitle').focus();
   };
   $('tmSave').onclick=()=>{
-    const title=readTitle();if(!title)return;
+    const fields=readFields();if(!fields)return;
     const before=topics.slice();let nextId;
     if(creating){
       nextId='custom-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
-      topics.push({id:nextId,kind:'custom',title,question:'',turns:[]});
+      topics.push({id:nextId,kind:'custom',...fields,turns:[]});
     }else{
       const item=topics.find(t=>t.id===editing);
-      if(!item||item.kind!=='custom')return;
-      nextId=editing;item.title=title;
+      if(!item)return;
+      nextId=editing;Object.assign(item,fields);
     }
     if(!persist()){topics=before;return;}
-    creating=false;editing=nextId;apply(nextId);fill();
-  };
-  $('tmRestore').onclick=()=>{
-    if(!confirm('Restore all original topics? Your current custom topic list will be replaced.'))return;
-    const before=topics;
-    topics=defaults();
-    if(!persist()){topics=before;return;}
-    creating=false;editing=topics[0].id;apply(editing);fill();
+    creating=false;editing=nextId;apply(nextId);fill();showError('Saved successfully.');
   };
   dialog.addEventListener('close',()=>{$('topicManage').focus();});
   apply(topics[0].id);
