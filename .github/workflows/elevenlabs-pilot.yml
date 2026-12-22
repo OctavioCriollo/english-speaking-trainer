@@ -1,5 +1,9 @@
 name: ElevenLabs voice pilot (manual)
 on:
+  push:
+    paths:
+      - '.github/workflows/elevenlabs-pilot.yml'
+      - 'tools/elevenlabs_pilot.py'
   workflow_dispatch:
     inputs:
       octavio_voice_id:
