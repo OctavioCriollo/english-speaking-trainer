@@ -14,3 +14,5 @@ CI 51041358603 completed successfully. Audit docs/ISE-FRONTEND-ARCHITECTURE-AUDI
 
 ## Current checkpoint (supersedes earlier next steps)
 ISE-01C contract and traceability candidate saved (6379f22); roadmap updated (7b91d0e). Next ISE-01D read-only fixture exporter/roundtrip. No new migrations or hosting yet. See ISE-HANDOFF.md. Open source scope and auth decisions remain. Main unchanged.
+
+ISE-01D started: ISE-FIXTURE-CHECK.md (34e91f1) records 84 exact JSON roundtrip turns, 84 matching audio entries, 72 explicit grammar turns and 12 legacy grammar turns requiring extraction. Repeatable exporter, full grammar roundtrip and DB tests remain pending. No frontend changes.
