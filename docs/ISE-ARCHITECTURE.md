@@ -71,3 +71,6 @@ These are standalone vector reconstructions of the conversation diagrams, not sc
 
 ## Grammar Explorer — proposed interaction
 Both highlighted grammar spans and grammar labels open the same contextual explanation popup. Preserve approved card styling and speaker colours; yellow active-word playback highlight takes priority. Explanation in English: grammar name, usage, exact sentence, structure, why it applies here, additional examples, common mistake and correction, source image reference when available. Model output should include stable annotation ID, exact span offsets, grammar target ID, explanation, examples, evidence references and uncertainty. Validate span offsets against original text; no invented source references. Prototype only, no UI implementation yet.
+
+## Current architecture authority
+Historical proposal above is retained for context. Current execution and domain design are governed by ISE-UNIVERSAL-ROADMAP.md, ISE-FRONTEND-ARCHITECTURE-AUDIT.md and ISE-DOMAIN-CONTRACTS.md. Initial backend lab exists; full generation remains unimplemented.
