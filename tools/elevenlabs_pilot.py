@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
-"""Isolated ElevenLabs voice inventory / two-line TTS alignment pilot.
-Never prints or persists API credentials. No dependency on the website."""
+"""Generate first-topic ElevenLabs audio + precise word marks, safely in GitHub Actions.
+No API key is ever written to website assets or logged. Other topics remain unchanged."""
+import base64
 import json
 import os
+import re
 from pathlib import Path
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
 
 OUT = Path("pilot-output")
-OUT.mkdir(exist_ok=True)
+PUBLIC = OUT / "elevenlabs-pilot"
+PUBLIC.mkdir(parents=True, exist_ok=True)
 KEY = os.getenv("ELEVENLABS_API_KEY", "").strip()
 if not KEY:
     raise SystemExit("Missing GitHub Actions secret ELEVENLABS_API_KEY")
@@ -19,10 +22,10 @@ def request(url, payload=None):
         headers["Content-Type"] = "application/json"
     req = Request(url, data=json.dumps(payload).encode() if payload is not None else None, headers=headers)
     try:
-        with urlopen(req, timeout=60) as response:
+        with urlopen(req, timeout=90) as response:
             return json.load(response)
     except HTTPError as exc:
-        raise SystemExit(f"ElevenLabs API request failed: HTTP {exc.code} (response body suppressed)") from None
+        raise SystemExit(f"ElevenLabs API HTTP {exc.code} (response body suppressed)") from None
     except URLError:
         raise SystemExit("ElevenLabs API connection failed") from None
 
@@ -34,50 +37,79 @@ for v in voices:
                       "gender": labels.get("gender"), "accent": labels.get("accent"),
                       "language": labels.get("language"), "category": v.get("category")})
 (OUT / "voice-inventory.json").write_text(json.dumps(inventory, indent=2, ensure_ascii=False), encoding="utf-8")
-print(f"Voice inventory saved: {len(inventory)} voices; no API key exported.")
-print("Review voice-inventory.json artifact for accent/gender and voice IDs.")
+print(f"Voice inventory saved: {len(inventory)} voices.")
 
-lines = {
-    "octavio": ("OCTAVIO_VOICE_ID", "I try to plan my day carefully, but sometimes unexpected tasks change my schedule."),
-    "julia": ("JULIA_VOICE_ID", "That makes sense. How do you decide which tasks are the most important?"),
-}
-# Auto-select only when the account explicitly labels Australian-accent voices.
-# Never silently use US/UK voices as substitutes for the requested en-AU accent.
-def australian_voice(gender):
-    candidates = [v for v in inventory
-                  if "austral" in str(v.get("accent") or "").lower()
+def auto_voice(gender):
+    candidates = [v for v in inventory if "austral" in str(v.get("accent") or "").lower()
                   and gender in str(v.get("gender") or "").lower()]
     if candidates:
-        return candidates[0]["voice_id"]
+        return candidates[0]["voice_id"], True
     if gender == "female":
-        # Provisional female English voice only; accent not verified as Australian.
-        alternatives = [v for v in inventory if "female" in str(v.get("gender") or "").lower()]
-        if alternatives:
-            print("WARNING: Julia's provisional female voice is NOT verified Australian.")
-            return alternatives[0]["voice_id"]
-    return ""
+        candidates = [v for v in inventory if "female" in str(v.get("gender") or "").lower()]
+        if candidates:
+            print("WARNING: Julia uses a provisional female voice; Australian accent NOT verified.")
+            return candidates[0]["voice_id"], False
+    return None, False
 
-for speaker, (var, _) in lines.items():
-    if not os.getenv(var, "").strip():
-        os.environ[var] = australian_voice("male" if speaker == "octavio" else "female")
-        if os.environ[var]:
-            print(f"Auto-selected Australian voice for {speaker}.")
-if not all(os.getenv(var, "").strip() for var, _ in lines.values()):
-    print("No synthesis performed. Supply BOTH voice IDs as workflow inputs to generate the pilot.")
-else:
-    for speaker, (var, sentence) in lines.items():
-        voice_id = os.environ[var].strip()
-        if voice_id not in {v.get("voice_id") for v in voices}:
-            raise SystemExit(f"Voice ID for {speaker} not present in account voice inventory.")
-        data = request(f"https://api.elevenlabs.io/v1/text-to-speech/{voice_id}/with-timestamps",
+selected = {}
+is_au = {}
+for speaker, gender in [("Octavio", "male"), ("Julia", "female")]:
+    var = speaker.upper() + "_VOICE_ID"
+    proposed, verified = auto_voice(gender)
+    selected[speaker] = (os.getenv(var, "").strip() or proposed)
+    is_au[speaker] = verified if selected[speaker] == proposed else False
+    if not selected[speaker]:
+        raise SystemExit(f"No available voice for {speaker}; supply {var} workflow input.")
+    if selected[speaker] not in {v["voice_id"] for v in inventory}:
+        raise SystemExit(f"{speaker} voice ID is not in account voice inventory.")
+
+# Read the live app's dialogue text so no trial audio can be paired with outdated words.
+page = Path("index.html").read_text(encoding="utf-8")
+marker = "const dialogues="
+if marker not in page:
+    raise SystemExit("Dialogue data not found in dashboard.")
+dialogues, _ = json.JSONDecoder().raw_decode(page.split(marker, 1)[1])
+first_topic = dialogues[0]
+if len(first_topic) != 12:
+    raise SystemExit(f"Expected 12 pilot lines, found {len(first_topic)}.")
+
+def word_marks(text, alignment):
+    chars = alignment.get("characters") or []
+    times = alignment.get("character_start_times_seconds") or []
+    if len(chars) != len(times):
+        raise ValueError("Character timestamps length mismatch")
+    if "".join(chars) != text:
+        raise ValueError("Audio alignment text differs from dashboard text. Refusing incorrect word timing.")
+    marks = [[round(float(times[m.start()]), 4), m.group(0)] for m in re.finditer(r"\S+", text)]
+    if not marks or any(marks[i][0] > marks[i + 1][0] for i in range(len(marks)-1)):
+        raise ValueError("Word timestamps missing or out of order")
+    return marks
+
+manifest = {}
+for n, item in enumerate(first_topic):
+    sentence, speaker = item
+    if speaker not in selected:
+        raise SystemExit("Unknown speaker in dialogue.")
+    response = request("https://api.elevenlabs.io/v1/text-to-speech/"
+                       + selected[speaker] + "/with-timestamps",
                        {"text": sentence, "model_id": "eleven_multilingual_v2",
                         "voice_settings": {"stability": 0.5, "similarity_boost": 0.75}})
-        import base64
-        (OUT / f"{speaker}.mp3").write_bytes(base64.b64decode(data["audio_base64"]))
-        alignment = data.get("alignment") or data.get("normalized_alignment")
-        if not alignment:
-            raise SystemExit(f"No alignment returned for {speaker}")
-        (OUT / f"{speaker}-alignment.json").write_text(
-            json.dumps({"text": sentence, "alignment": alignment}, ensure_ascii=False, indent=2),
-            encoding="utf-8")
-        print(f"Created {speaker} sample and character timestamps.")
+    alignment = response.get("alignment") or response.get("normalized_alignment") or {}
+    try:
+        marks = word_marks(sentence, alignment)
+    except ValueError as exc:
+        raise SystemExit(f"Line {n + 1}: {exc}") from None
+    audio = base64.b64decode(response["audio_base64"], validate=True)
+    if len(audio) < 1024:
+        raise SystemExit(f"Line {n + 1}: audio unexpectedly small.")
+    filename = f"elevenlabs-pilot/{n}.mp3"
+    (OUT / filename).write_bytes(audio)
+    manifest["0-" + str(n)] = {
+        "text": sentence, "speaker": speaker, "url": filename,
+        "marks": marks, "australianVerified": is_au[speaker]
+    }
+    print(f"Generated first-topic line {n + 1}/{len(first_topic)}: {speaker}, {len(marks)} word marks.")
+(OUT / "elevenlabs-pilot.js").write_text(
+    "window.ELEVENLABS_PILOT=" + json.dumps(manifest, ensure_ascii=False, separators=(",", ":")) + ";\n",
+    encoding="utf-8")
+print("Validated 12 MP3s + aligned word marks. Ready to publish to dashboard.")
