@@ -67,7 +67,8 @@ dialog > .head:first-of-type{min-height:36px;display:flex;align-items:center}
 /* V3.3.38: targeted light-theme grammar button and Android tap highlight */
 .light #grammarOpen{background:#BFD9FF;border-color:#6098E6;color:#174A91}
 .light #grammarOpen small{color:#285C9A}
-#person0,#person1,#grammarOpen{-webkit-tap-highlight-color:transparent}
+/* Remove Android/WebKit rectangular tap flash on all interactive surfaces, including dynamically created buttons. Keep focus indicators unchanged. */
+*{-webkit-tap-highlight-color:transparent}
 /* Grammar Explorer only: bottom-align heading label within existing 36px header */
 #grammarExplanation > .head:first-of-type{align-items:flex-end}
 /* Topic manager: use existing dialog styles; only scope new controls. */
