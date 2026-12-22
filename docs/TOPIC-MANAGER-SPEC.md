@@ -1,13 +1,13 @@
 # Custom Topic Manager — functional specification (pending UI/icon approval)
 
 Date: 2026-12-22
-Status: **requirements documented; NOT implemented**
+Status: **implemented as initial frontend topic manager; browser-level validation pending**
 Scope: English Speaking Trainer dashboard, topic selector only.
 Source: user request to manage 1–10 topics and explicit approval to document the content-dependency problem.
 
 ## Requested behaviour
 
-- Add **one square management button**, immediately to the right of the existing topic selector. Final icon and visual treatment are **not yet approved**. Show icon alternatives before altering the frontend.
+- Add **one square management button**, immediately to the right of the existing topic selector. Approved by user: **Edit** (notebook and pencil) icon, **Outlined** styling. Respect and test the pre-existing dark and light themes.
 - Manage **1 to 10 user-selected topics**: create, rename/edit, replace, select, and delete topics. The user may remove unwanted predefined topics from their active selection. Prevent deletion of the last remaining active topic.
 - Preserve the current styling and approved behaviour of dialogue cards, playback controls, Grammar Explorer, class material capture, participant profiles, and other components. No additional badges, texts, icons, banners or layout redesigns without explicit approval.
 - The manager and all user-visible labels should be in **English**, consistent with the existing app. Avoid exposing implementation notes, placeholder status, and development warnings in the dashboard.
@@ -72,7 +72,7 @@ The contract is illustrative. Persistent content must have stable IDs rather tha
 - `index.html` currently declares **7** data topics and 7 dialogue sets with **12 turns each** (84 turns total).
 - The visible topic selector label still says **"6 topics / 7 questions"**, a mismatch that requires a separate product decision; do not change the label casually.
 - `index.html`, `neural-audio.js`, and `elevenlabs-pilot.js` use content indexed by topic and turn. A topic manager will require safe stable-ID mapping or a compatibility adapter. Current ElevenLabs generated assets are associated with the first topic; the older audio path covers other topics.
-- The UI proof-of-concept shown in chat is **not** a GitHub implementation. Icon/button approval is outstanding.
+- An initial scoped implementation is now in `index.html`. User approved Edit / Outlined, and explicitly reminded that both dark and light themes must be supported. The editor uses localStorage: saves only within the current browser, not across devices. A custom topic can have a title, question and speaker-labelled dialogue; device TTS is used until matching generated audio exists. Existing predefined content is retained in the code even when deactivated from the active selection. Real-device acceptance testing remains necessary.
 
 ## Acceptance tests (implementation gate)
 
@@ -91,3 +91,11 @@ This file **does not authorize** code edits to the dashboard, topic manager impl
 ## Related
 
 See `docs/ISE-ARCHITECTURE.md` for the already-discussed content generation and audio architecture. Follow the project's backup/contingency principle before modifying the data model.
+
+## Approval and implementation log (2026-12-22)
+- User selected **Edit icon** and **Outlined** button style, with explicit requirement to accommodate both dark and light themes.
+- UI implemented in `index.html`, next to the existing selector, with scoped theme-aware CSS; existing dialogue card markup and the audio integration were not intentionally altered.
+- Default predefined topic numbering `1A`/`1B` retained.
+- Not yet verified on Android Chrome/Brave; don't mark device acceptance complete before hands-on test.
+- Custom topics store title, question, two-speaker dialogue; prebuilt content stays intact. No new AI content is silently generated, and no API keys are sent to the frontend.
+- Follow-up: evaluate safer cross-device persistence and restoration/backup before enabling destructive content workflows.
