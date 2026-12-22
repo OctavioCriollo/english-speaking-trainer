@@ -41,7 +41,7 @@ print(f"Voice inventory saved: {len(inventory)} voices.")
 
 def auto_voice(gender):
     candidates = [v for v in inventory if "austral" in str(v.get("accent") or "").lower()
-                  and gender in str(v.get("gender") or "").lower()]
+                  and gender == str(v.get("gender") or "").lower()]
     if candidates:
         return candidates[0]["voice_id"], True
     if gender == "female":
@@ -85,8 +85,15 @@ def word_marks(text, alignment):
         raise ValueError("Word timestamps missing or out of order")
     return marks
 
-manifest = {}
+manifest = json.loads(Path("elevenlabs-pilot.js").read_text(encoding="utf-8").split("=", 1)[1].strip().rstrip(";"))
+if len(dialogues) != 7 or any(len(t) != 12 for t in dialogues):
+    raise SystemExit("Expected seven topics with twelve turns each.")
 for n, item in enumerate(first_topic):
+    asset = manifest.get(f"0-{n}", {})
+    if asset.get("text") != item[0] or asset.get("speaker") != item[1] or not asset.get("marks") or not Path(asset["url"]).is_file():
+        raise SystemExit("Existing first-topic asset invalid")
+for topic, turns in enumerate(dialogues[1:], 1):
+  for n, item in enumerate(turns):
     sentence, speaker = item
     if speaker not in selected:
         raise SystemExit("Unknown speaker in dialogue.")
@@ -102,14 +109,14 @@ for n, item in enumerate(first_topic):
     audio = base64.b64decode(response["audio_base64"], validate=True)
     if len(audio) < 1024:
         raise SystemExit(f"Line {n + 1}: audio unexpectedly small.")
-    filename = f"elevenlabs-pilot/{n}.mp3"
+    filename = f"elevenlabs-pilot/{topic}-{n}.mp3"
     (OUT / filename).write_bytes(audio)
-    manifest["0-" + str(n)] = {
+    manifest[f"{topic}-{n}"] = {
         "text": sentence, "speaker": speaker, "url": filename,
         "marks": marks, "australianVerified": is_au[speaker]
     }
-    print(f"Generated first-topic line {n + 1}/{len(first_topic)}: {speaker}, {len(marks)} word marks.")
+    print(f"Generated topic {topic + 1} line {n + 1}/12: {speaker}, {len(marks)} word marks.")
 (OUT / "elevenlabs-pilot.js").write_text(
     "window.ELEVENLABS_PILOT=" + json.dumps(manifest, ensure_ascii=False, separators=(",", ":")) + ";\n",
     encoding="utf-8")
-print("Validated 12 MP3s + aligned word marks. Ready to publish to dashboard.")
+print("Validated 72 new MP3s plus 12 existing assets and aligned word marks.")
