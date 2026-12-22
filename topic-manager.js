@@ -82,7 +82,7 @@
         draft=draft.filter(item=>item.id!==t.id);dirty=true;
         if(editing===t.id)clearFields();else drawList();
       };
-      row.append(button,remove);list.append(row);
+      row.append(remove,button);list.append(row);
     });
     $('tmAdd').disabled=draft.length>=10 && creating;
   }
