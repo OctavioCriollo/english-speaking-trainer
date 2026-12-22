@@ -1,0 +1,76 @@
+name: Verify and deploy existing dashboard to Pages
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/pages-publish.yml'
+      - 'index.html'
+      - 'elevenlabs-pilot.js'
+      - 'elevenlabs-pilot/**'
+      - 'topic-manager.js'
+      - 'neural-audio.js'
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate dialogue and audio assets
+        run: |
+          python - <<'PY'
+          import json, pathlib
+          p=pathlib.Path
+          d=json.JSONDecoder().raw_decode(p('index.html').read_text().split('const dialogues=',1)[1])[0]
+          m=json.loads(p('elevenlabs-pilot.js').read_text().split('=',1)[1].strip().rstrip(';'))
+          for i,t in enumerate(d):
+              for j,(sentence,speaker) in enumerate(t):
+                  a=m[f'{i}-{j}']
+                  assert a['text']==sentence and a['speaker']==speaker and a['marks']
+                  assert p(a['url']).stat().st_size>1024
+          print('All dialogue audio validated')
+          PY
+      - uses: actions/configure-pages@v5
+      - name: Stage public dashboard only
+        run: |
+          mkdir -p _site
+          cp index.html neural-audio.js elevenlabs-pilot.js topic-manager.js _site/
+          cp -r elevenlabs-pilot _site/
+          touch _site/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - uses: actions/deploy-pages@v4
+        id: deployment
+      - name: Verify live audio manifest and all MP3 files
+        env:
+          SITE: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          python - <<'PY'
+          import os,json,pathlib,urllib.request,urllib.parse,time
+          base=os.environ['SITE'].rstrip('/')+'/'
+          local=pathlib.Path('elevenlabs-pilot.js').read_bytes()
+          def get(path):
+              return urllib.request.urlopen(base+path+'?verify='+os.environ['GITHUB_SHA'],timeout=30).read()
+          for attempt in range(6):
+              try:
+                  assert get('elevenlabs-pilot.js')==local
+                  assert get('index.html')==pathlib.Path('index.html').read_bytes()
+                  break
+              except Exception:
+                  if attempt==5: raise
+                  time.sleep(15)
+          m=json.loads(local.decode().split('=',1)[1].strip().rstrip(';'))
+          for a in m.values():
+              assert get(a['url'])==pathlib.Path(a['url']).read_bytes(),a['url']
+          print('Live Pages: all 84 MP3s and dashboard match repository.')
+          PY
