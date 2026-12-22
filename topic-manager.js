@@ -11,7 +11,7 @@
   const defaults = () => data.map((d,i) => ({id:String(i),kind:'built',title:d[0]}));
   const valid = t => t && typeof t.id === 'string' && typeof t.title === 'string'
     && t.title.trim().length > 0 && t.title.length <= 100
-    && (t.kind === 'built' && /^(0|[1-9]\\d*)$/.test(t.id)
+    && (t.kind === 'built' && /^(0|[1-9]\d*)$/.test(t.id)
       && Number(t.id) < data.length && t.title === data[Number(t.id)][0]
       || t.kind === 'custom' && /^custom-[a-z0-9-]+$/.test(t.id)
       && Array.isArray(t.turns)
