@@ -49,9 +49,18 @@
     select.value=topics.some(t=>t.id===old)?old:topics[0].id;
     select.dispatchEvent(new Event('change'));
   }
+  function sizeQuestion(){
+    const field=$('tmQuestion');
+    field.style.height='auto';
+    const style=getComputedStyle(field);
+    const lineHeight=parseFloat(style.lineHeight)||24;
+    const minHeight=lineHeight*2+parseFloat(style.paddingTop)+parseFloat(style.paddingBottom)+parseFloat(style.borderTopWidth)+parseFloat(style.borderBottomWidth);
+    field.style.height=Math.max(minHeight,field.scrollHeight)+'px';
+  }
+  $('tmQuestion').addEventListener('input',sizeQuestion);
   function clearFields(){
     creating=true;editing=null;
-    $('tmTitle').value='';$('tmQuestion').value='';
+    $('tmTitle').value='';$('tmQuestion').value='';sizeQuestion();
     showError('');drawList();
   }
   function drawList(){
@@ -62,7 +71,7 @@
       button.textContent=t.title;button.setAttribute('aria-pressed',String(!creating&&t.id===editing));
       button.onclick=()=>{
         creating=false;editing=t.id;
-        $('tmTitle').value=t.title;$('tmQuestion').value=t.question||'';
+        $('tmTitle').value=t.title;$('tmQuestion').value=t.question||'';sizeQuestion();
         showError('');drawList();
       };
       const remove=document.createElement('button');remove.type='button';remove.className='tm-remove';
