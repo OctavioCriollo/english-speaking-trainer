@@ -1,4 +1,5 @@
 name: ElevenLabs voice pilot (manual)
+# Retry after ElevenLabs API permissions update
 on:
   push:
     paths:
