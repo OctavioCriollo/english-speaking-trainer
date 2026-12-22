@@ -1,5 +1,5 @@
 # ISE — Universal development direction
-Date: 2026-12-22. Decision: user-approved direction. Implementation not yet started.
+Date: 2026-12-22. Decision: user-approved direction. Laboratory implementation started; architecture reconciliation is the active gate.
 ## Governing principle
 Invest in universal, reusable, automated and verifiable generation and validation engines, not manual perfection of temporary demo content. Preserve the existing dashboard, approved UI, seven demo blocks and 84 audio assets as regression fixtures and fallback. Do not manually audit every demo annotation unless needed to validate a general mechanism.
 ## Product objective
@@ -9,7 +9,7 @@ Generator -> deterministic schema, exact spans, speaker IDs, label length, depen
 ## Resource dependency engine
 Stable IDs, versioned schemas, content hashes, persistent jobs and immutable assets. Cache TTS by exact text, speaker voice, provider/model/settings; timestamps bound to audio hash; prosody bound to audio hash and algorithm version. Label-only edits retain audio; text edits invalidate affected turn grammar/audio/timing/prosody; voice edits invalidate affected speaker audio derivatives; UI changes retain content; new topics generate only new assets. Reuse validated assets with tenant isolation. Dynamic content via authenticated backend, not GitHub Pages redeploy. Separately profile Pages packaging/upload/verification before choosing caching; no compilation cache currently required for static UI.
 ## Roadmap
-1. ISE-01 Universal architecture: contracts, stable IDs, dependencies, validation rules, persistence, security and test fixtures.
+1. ISE-01 Architecture Reconciliation: audit frontend, map every control to domain/client state, define versioned contracts and relational model, roundtrip existing fixtures, resolve source scope and security, then additive migrations and synthetic HTTPS connectivity. See ISE-FRONTEND-ARCHITECTURE-AUDIT.md and ISE-DOMAIN-CONTRACTS.md. No public deployment until gate passes.
 2. ISE-02 Multimodal input: class images, speaker images/audio, source evidence, transcription and uncertainty.
 3. ISE-03 Pedagogical generation: arbitrary topics/questions, dialogue, contextual grammar and GLS.
 4. ISE-04 Universal quality: deterministic and semantic gates, bounded revisions, generalisation tests.
@@ -23,3 +23,6 @@ Deliver a thin vertical MVP across steps 1–5 and 7 before expanding; prosody r
 Assuming available repo write access, backend hosting, provider credentials and prompt user acceptance: MVP 3–5 focused development days; integrated robust beta 8–15 focused days total; validated prosody adds roughly 5–15 days depending on corpus and human annotations. Production hardening may add 3–7 days. These are engineering effort estimates, not unattended execution or guaranteed calendar delivery. Human/device testing and provider access can extend them.
 ## References
 ISE-IMPLEMENTATION.md, ISE-ARCHITECTURE.md, PROSODY-RESEARCH.md, TOPIC-MANAGER-SPEC.md, GRAMMAR-LABEL-STANDARD.md. This decision supersedes the earlier manual demo-perfection priority, not the approved UI or security requirements.
+
+## Current authoritative execution order
+ISE-01A initial validator and PostgreSQL lab verified (CI 51041358603); ISE-01B frontend audit saved; ISE-01C domain contract/traceability candidate saved; ISE-01D fixture exporter and roundtrip next; ISE-01E resolve open decisions and implement secure migrations; ISE-01F synthetic HTTPS and Android connectivity; then ISE-02 onward. Earlier connectivity-first order is superseded. See ISE-STATUS.md and ISE-HANDOFF.md. Preserve main.
