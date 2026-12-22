@@ -41,6 +41,19 @@ lines = {
     "octavio": ("OCTAVIO_VOICE_ID", "I try to plan my day carefully, but sometimes unexpected tasks change my schedule."),
     "julia": ("JULIA_VOICE_ID", "That makes sense. How do you decide which tasks are the most important?"),
 }
+# Auto-select only when the account explicitly labels Australian-accent voices.
+# Never silently use US/UK voices as substitutes for the requested en-AU accent.
+def australian_voice(gender):
+    candidates = [v for v in inventory
+                  if "austral" in str(v.get("accent") or "").lower()
+                  and gender in str(v.get("gender") or "").lower()]
+    return candidates[0]["voice_id"] if candidates else ""
+
+for speaker, (var, _) in lines.items():
+    if not os.getenv(var, "").strip():
+        os.environ[var] = australian_voice("male" if speaker == "octavio" else "female")
+        if os.environ[var]:
+            print(f"Auto-selected Australian voice for {speaker}.")
 if not all(os.getenv(var, "").strip() for var, _ in lines.values()):
     print("No synthesis performed. Supply BOTH voice IDs as workflow inputs to generate the pilot.")
 else:
