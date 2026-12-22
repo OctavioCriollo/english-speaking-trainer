@@ -28,14 +28,16 @@
     } catch {}
     return defaults();
   }
-  let topics = load().map(t=>t.kind==='built' && typeof t.question!=='string'?{...t,question:data[Number(t.id)][1]}:t), editing = topics[0].id, creating = false;
+  let topics = load().map(t=>t.kind==='built' && typeof t.question!=='string'
+    ? {...t,question:data[Number(t.id)][1]}:t);
+  let draft = null, editing = null, creating = true, dirty = false;
+  const clone = list => list.map(t=>({...t,turns:t.turns?.map(row=>[...row])}));
   const customFor = id => topics.find(t=>t.id===id && t.kind==='custom') || null;
   window.topicManagerGetCustom = customFor;
-
-  function persist(){
-    try { localStorage.setItem(STORAGE,JSON.stringify(topics)); }
-    catch { showError('Could not save your changes in this browser.'); return false; }
-    return true;
+  function showError(message){$('tmError').textContent=message||'';}
+  function persist(list){
+    try { localStorage.setItem(STORAGE,JSON.stringify(list));return true; }
+    catch { showError('Could not save your changes in this browser.');return false; }
   }
   function apply(preferred){
     const old = preferred || select.value;
@@ -47,74 +49,77 @@
     select.value=topics.some(t=>t.id===old)?old:topics[0].id;
     select.dispatchEvent(new Event('change'));
   }
-  function showError(message){$('tmError').textContent=message||'';}
-  function fill(){
-    const item=topics.find(t=>t.id===editing);
-    $('tmTitle').value=creating?'':(item?.title||'');
-    $('tmQuestion').value=creating?'':(item?.question ?? (item?.kind==='built'?data[Number(item.id)][1]:''));
-    $('tmTitle').readOnly=false;
-    $('tmSave').hidden=false;
-    $('tmEditorHint').textContent=creating?'Enter a title and question, then press Save.':'Select a topic to edit its title and question.';
-    showError('');
-    drawList();
-  }
-  function removeTopic(id){
-    if(topics.length<=1){showError('At least one topic must remain.');return;}
-    const item=topics.find(t=>t.id===id);
-    if(!item||!confirm('Remove "'+item.title+'" from your topic list?'))return;
-    const before=topics.slice();
-    topics=topics.filter(t=>t.id!==id);
-    if(!persist()){topics=before;return;}
-    creating=false;
-    editing=topics.some(t=>t.id===editing)?editing:topics[0].id;
-    apply(editing);fill();
+  function clearFields(){
+    creating=true;editing=null;
+    $('tmTitle').value='';$('tmQuestion').value='';
+    showError('');drawList();
   }
   function drawList(){
     const list=$('tmList');list.replaceChildren();
-    topics.forEach(t=>{
+    draft.forEach(t=>{
       const row=document.createElement('div');row.className='tm-item';
       const button=document.createElement('button');button.type='button';button.className='tm-pick';
       button.textContent=t.title;button.setAttribute('aria-pressed',String(!creating&&t.id===editing));
-      button.onclick=()=>{creating=false;editing=t.id;fill();};
+      button.onclick=()=>{
+        creating=false;editing=t.id;
+        $('tmTitle').value=t.title;$('tmQuestion').value=t.question||'';
+        showError('');drawList();
+      };
       const remove=document.createElement('button');remove.type='button';remove.className='tm-remove';
       remove.textContent='×';remove.setAttribute('aria-label','Remove '+t.title);
-      remove.title='Remove topic';remove.disabled=topics.length<=1;
-      remove.onclick=()=>removeTopic(t.id);
+      remove.title='Remove topic';remove.disabled=draft.length<=1;
+      remove.onclick=()=>{
+        if(draft.length<=1){showError('At least one topic must remain.');return;}
+        draft=draft.filter(item=>item.id!==t.id);dirty=true;
+        if(editing===t.id)clearFields();else drawList();
+      };
       row.append(button,remove);list.append(row);
     });
-    $('tmCount').textContent=topics.length+' / 10 topics';
-    $('tmAdd').disabled=topics.length>=10;
+    $('tmAdd').disabled=draft.length>=10 && creating;
   }
   function readFields(){
-    const title=$('tmTitle').value.trim();
-    const question=$('tmQuestion').value.trim();
-    if(!title||title.length>100){showError('Enter a topic name (maximum 100 characters).');return null;}
+    const title=$('tmTitle').value.trim(),question=$('tmQuestion').value.trim();
+    if(!title||title.length>100){showError('Enter a topic title (maximum 100 characters).');return null;}
     if(!question||question.length>300){showError('Enter a question (maximum 300 characters).');return null;}
-    const current=creating?null:topics.find(t=>t.id===editing);
-    if(topics.some(t=>t.id!==current?.id&&t.title.toLowerCase()===title.toLowerCase())){
-      showError('Another topic already uses this name.');return null;
+    if(draft.some(t=>t.id!==editing&&t.title.toLowerCase()===title.toLowerCase())){
+      showError('Another topic already uses this title.');return null;
     }
     return {title,question};
   }
-  $('topicManage').onclick=()=>{closeTopicPicker();stop();creating=false;editing=select.value;fill();dialog.showModal();};
-  $('tmClose').onclick=()=>dialog.close();
+  function stage(){
+    const fields=readFields();if(!fields)return false;
+    if(creating){
+      if(draft.length>=10){showError('You can have up to 10 topics.');return false;}
+      const id='custom-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
+      draft.push({id,kind:'custom',...fields,turns:[]});
+    }else{
+      const item=draft.find(t=>t.id===editing);
+      if(!item)return false;
+      Object.assign(item,fields);
+    }
+    dirty=true;clearFields();$('tmTitle').focus();return true;
+  }
+  function hasInput(){return !!($('tmTitle').value.trim()||$('tmQuestion').value.trim());}
+  function closeManager(){
+    if((dirty||hasInput())&&!confirm('Discard unsaved topic changes?'))return;
+    dialog.close();
+  }
+  $('topicManage').onclick=()=>{
+    closeTopicPicker();stop();draft=clone(topics);dirty=false;clearFields();dialog.showModal();
+  };
+  $('tmClose').onclick=closeManager;
+  dialog.addEventListener('cancel',e=>{if(dirty||hasInput()){e.preventDefault();closeManager();}});
   $('tmAdd').onclick=()=>{
-    if(topics.length>=10){showError('You can have up to 10 topics.');return;}
-    creating=true;editing='';fill();showError('New topic: enter its title and question, then press Save.');$('tmTitle').focus();
+    if(!creating && !hasInput()){clearFields();$('tmTitle').focus();return;}
+    stage();
   };
   $('tmSave').onclick=()=>{
-    const fields=readFields();if(!fields)return;
-    const before=topics.slice();let nextId;
-    if(creating){
-      nextId='custom-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
-      topics.push({id:nextId,kind:'custom',...fields,turns:[]});
-    }else{
-      const item=topics.find(t=>t.id===editing);
-      if(!item)return;
-      nextId=editing;Object.assign(item,fields);
-    }
-    if(!persist()){topics=before;return;}
-    creating=false;editing=nextId;apply(nextId);fill();showError('Saved successfully.');
+    if(hasInput()&&!stage())return;
+    if(!dirty){dialog.close();return;}
+    if(!persist(draft))return;
+    const preferred=select.value;
+    topics=clone(draft);dirty=false;
+    apply(preferred);dialog.close();
   };
   dialog.addEventListener('close',()=>{$('topicManage').focus();});
   apply(topics[0].id);
