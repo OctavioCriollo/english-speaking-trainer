@@ -11,3 +11,6 @@ ISE-01A verified; B PostgreSQL persistence, C authentication, D temporary hostin
 
 ## Frontend-driven architecture gate
 CI 51041358603 completed successfully. Audit docs/ISE-FRONTEND-ARCHITECTURE-AUDIT.md committed 8d120aeac8b86c8ccc97a9be7525744be13f95a7. Pause public deployment and further schema implementation until domain contracts and source scope are reconciled. Next: versioned data model, traceability and existing-topic bundle roundtrip. Stable frontend unchanged. Static audit only; browser/audio tests pending.
+
+## Current checkpoint (supersedes earlier next steps)
+ISE-01C contract and traceability candidate saved (6379f22); roadmap updated (7b91d0e). Next ISE-01D read-only fixture exporter/roundtrip. No new migrations or hosting yet. See ISE-HANDOFF.md. Open source scope and auth decisions remain. Main unchanged.
