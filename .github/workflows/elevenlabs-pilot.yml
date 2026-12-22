@@ -1,10 +1,6 @@
 name: ElevenLabs voice pilot and dashboard publish
 # Retry after ElevenLabs API permissions update
 on:
-  push:
-    paths:
-      - '.github/workflows/elevenlabs-pilot.yml'
-      - 'tools/elevenlabs_pilot.py'
   workflow_dispatch:
     inputs:
       octavio_voice_id:
@@ -30,6 +26,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Require reviewed dialogue release marker
+        run: test -f docs/DEMO-PEDAGOGY-APPROVED
       - name: Generate and validate remaining topic audio
         run: python tools/elevenlabs_pilot.py
       - name: Save validated audio to experimental branch
