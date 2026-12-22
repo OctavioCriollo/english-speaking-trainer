@@ -5,3 +5,6 @@ Next: durable session/job storage, authentication, resource dependencies, provid
 
 ## Next increment
 Commit 2076257be528e8a2761f6c576a6e483706feca15 adds initial PostgreSQL migration (sessions, jobs, tenant-scoped resource metadata), canonical SHA-256 resource keys and four cache-key tests. Migration not yet applied; no DB connection or job execution yet. CI pending. Next: run migration in CI, authenticated persistence API and worker.
+
+## Connectivity-first plan
+ISE-01A verified; B PostgreSQL persistence, C authentication, D temporary hosting, E HTTPS client connectivity, F Android verification. New code: database session create/read, single-owner lab token (not production authentication), explicit CORS, Compose PostgreSQL and integration smoke test, standalone api-client.js not loaded by dashboard. Local-only credentials are synthetic; replace before hosting. No public deployment or personal data. CI must pass before D. Existing topics only; no UI redesign.
