@@ -25,5 +25,23 @@ jobs:
             sleep 2
           done
           exit 1
+      - name: Verify authenticated persistence
+        run: |
+          python - <<'PY'
+          import json, urllib.request, urllib.error
+          url = "http://127.0.0.1:8000/v1/sessions"
+          data = json.dumps({"topic_id":"existing-1","topic":"Time management","questions":["Why plan?"]}).encode()
+          try:
+              urllib.request.urlopen(urllib.request.Request(url,data=data,headers={"Content-Type":"application/json"}))
+              raise AssertionError("Unauthorized request accepted")
+          except urllib.error.HTTPError as e:
+              assert e.code == 401
+          headers={"Content-Type":"application/json","Authorization":"Bearer local-test-only"}
+          with urllib.request.urlopen(urllib.request.Request(url,data=data,headers=headers)) as r:
+              assert r.status == 201
+              sid=json.load(r)["id"]
+          with urllib.request.urlopen(urllib.request.Request(url+"/"+sid,headers=headers)) as r:
+              assert json.load(r)["topic_id"] == "existing-1"
+          PY
       - if: always()
         run: docker compose -f deployment/compose.yaml down
