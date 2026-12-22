@@ -1,0 +1,36 @@
+name: ElevenLabs voice pilot (manual)
+on:
+  workflow_dispatch:
+    inputs:
+      octavio_voice_id:
+        description: "Optional ElevenLabs voice ID for Octavio (male, Australian)"
+        required: false
+        type: string
+      julia_voice_id:
+        description: "Optional ElevenLabs voice ID for Julia (female, Australian)"
+        required: false
+        type: string
+permissions:
+  contents: read
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+      OCTAVIO_VOICE_ID: ${{ inputs.octavio_voice_id }}
+      JULIA_VOICE_ID: ${{ inputs.julia_voice_id }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Inspect voices and optionally generate short pilot
+        run: python tools/elevenlabs_pilot.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: elevenlabs-pilot
+          path: pilot-output/
+          if-no-files-found: warn
+          retention-days: 7
