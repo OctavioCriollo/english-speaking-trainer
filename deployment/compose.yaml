@@ -1,5 +1,27 @@
 services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ise
+      POSTGRES_PASSWORD: local-lab-only
+      POSTGRES_DB: ise
+    volumes:
+      - ise_data:/var/lib/postgresql/data
+      - ../backend/migrations/001_initial.sql:/docker-entrypoint-initdb.d/001_initial.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ise -d ise"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
   api:
     build: ../backend
+    environment:
+      DATABASE_URL: postgresql://ise:local-lab-only@db:5432/ise
+      ISE_LAB_TOKEN: ${ISE_LAB_TOKEN:-local-test-only}
+    depends_on:
+      db:
+        condition: service_healthy
     ports:
       - "127.0.0.1:8000:8000"
+volumes:
+  ise_data:
