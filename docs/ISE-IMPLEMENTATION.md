@@ -39,3 +39,6 @@ Demo D1 backup, D2 enrich six remaining dialogue blocks, D3 grammar coverage, D4
 Prosody P1 obtain actual pilot bytes and corpus audit; P2 alignment; P3 compare methods; P4 calibrate confidence; P5 sidecar prototype. No production integration until evaluation and approval.
 ISE I1 contracts/backend; I2 material interpretation; I3 dialogue/grammar; I4 speech; I5 integrated validation. Test source grounding, exact spans, speaker balance, duration, timestamps, privacy, failure recovery, Android, both themes and all 12 speeds. No provider benchmark or acoustic measurement completed yet.
 Record actual commit, tests, deployment status and next action after each stage. Do not claim background execution or deployment without evidence.
+
+## Current architecture reconciliation override
+The historical baseline above is superseded by 84 audio entries across seven blocks and the verified initial PostgreSQL lab. Use ISE-UNIVERSAL-ROADMAP.md for current sequencing and ISE-DOMAIN-CONTRACTS.md for complete candidate contracts, including all Grammar Explorer fields. No public deployment before reconciliation gate.
