@@ -45,5 +45,10 @@ jobs:
           with urllib.request.urlopen(urllib.request.Request(url+"/"+sid,headers=headers)) as r:
               assert json.load(r)["topic_id"] == "existing-1"
           PY
+      - name: Verify full fixture database roundtrip
+        run: |
+          docker compose -f deployment/compose.yaml exec -T db psql -U ise -d ise -c "SELECT 1"
+          docker compose -f deployment/compose.yaml exec -T api python -c "import socket; print(socket.gethostbyname('db'))"
+          DATABASE_URL=postgresql://ise:local-lab-only@$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' $(docker compose -f deployment/compose.yaml ps -q db)):5432/ise python backend/verify_fixture_db.py
       - if: always()
         run: docker compose -f deployment/compose.yaml down
