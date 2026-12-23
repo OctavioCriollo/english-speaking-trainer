@@ -18,12 +18,19 @@ def main():
         migration=(root/"backend/migrations/002_fixture_lab.sql").read_text()
         conn.execute(migration)
         conn.execute(migration)
-        store_bundle(conn,"fixture-owner",key,bundle)
+        store_bundle(conn,"lab-owner",key,bundle)
     with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
         assert load_bundle(conn,"other-owner",key) is None
-        recovered=load_bundle(conn,"fixture-owner",key)
+        recovered=load_bundle(conn,"lab-owner",key)
         assert recovered.model_dump(mode="json")==original
-        conn.execute("DELETE FROM ise_fixture.bundles WHERE owner_id=%s AND bundle_id=%s",("fixture-owner",key))
+        import httpx
+        endpoint = "http://127.0.0.1:8000/v1/lab/fixtures/" + str(key)
+        with httpx.Client(timeout=10) as client:
+            assert client.get(endpoint).status_code == 401
+            response = client.get(endpoint, headers={"Authorization": "Bearer " + os.environ["ISE_LAB_TOKEN"]})
+            assert response.status_code == 200
+            assert response.json() == original
+        conn.execute("DELETE FROM ise_fixture.bundles WHERE owner_id=%s AND bundle_id=%s",("lab-owner",key))
         assert conn.execute("SELECT count(*) FROM ise_fixture.turns WHERE bundle_id=%s",(key,)).fetchone()[0]==0
     print("84-turn PostgreSQL roundtrip, owner filtering, repeat migration and cascade verified")
 
