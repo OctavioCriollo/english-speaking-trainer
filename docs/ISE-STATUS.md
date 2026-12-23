@@ -19,3 +19,5 @@ ISE-01D started: ISE-FIXTURE-CHECK.md (34e91f1) records 84 exact JSON roundtrip 
 
 ISE-01D exporter implemented (4bae061), CI step added (9c1a480). Independent in-memory extraction found 23 legacy samples, 92 visible annotations, 0 turns without grammar. CI execution pending; no DB roundtrip or browser test yet. Next verify CI, implement typed bundle and persistence tests.
 Fixture exporter CI step and prior Python tests passed in run 51047543518. Typed fixture contracts and real bundle roundtrip test added (c74eb32, 5c0c6ab); new CI pending. Fixture-only contracts, not production schema; speech/catalog still raw dictionaries for fidelity. Next verify typed roundtrip, design secure additive migrations and DB roundtrip. No Android test needed until actual frontend integration; notify user with specific acceptance steps. Main unchanged.
+
+2026-12-23: CI 51047766560 at 719c490 verified successful including fixture/Pydantic tests and authenticated PostgreSQL persistence. Comprehensive review saved in ISE-COMPREHENSIVE-TECHNICAL-REVIEW.md. Next relational design and full DB roundtrip; no public backend or frontend changes.
