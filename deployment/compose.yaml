@@ -17,6 +17,7 @@ services:
     build: ../backend
     environment:
       DATABASE_URL: postgresql://ise:local-lab-only@db:5432/ise
+      ISE_FIXTURE_LAB_ENABLED: '1'
       ISE_LAB_TOKEN: ${ISE_LAB_TOKEN:-local-test-only}
     depends_on:
       db:
