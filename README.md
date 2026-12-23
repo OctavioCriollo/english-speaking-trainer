@@ -9,3 +9,5 @@ API: http://127.0.0.1:8000/docs. Do not expose unauthenticated laboratory or sub
 
 ## Current development entry point
 Read [ISE handoff](docs/ISE-HANDOFF.md) first. [Universal roadmap](docs/ISE-UNIVERSAL-ROADMAP.md) is authoritative; [domain contracts](docs/ISE-DOMAIN-CONTRACTS.md) and [frontend audit](docs/ISE-FRONTEND-ARCHITECTURE-AUDIT.md) gate further database and hosting work.
+
+[Comprehensive technical review and architectural rationale](docs/ISE-COMPREHENSIVE-TECHNICAL-REVIEW.md) — verified baseline, mission, decisions, limitations and remaining work.
